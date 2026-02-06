@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.scmcore.mapper.InventoryMapper">
+
+    <!-- 품목 + 재고 정보 전체 조회 -->
+    <select id="selectItemsWithStock" resultType="com.example.scmcore.dto.ItemStockDto">
+        SELECT
+            i.ITEM_ID as itemId,
+            i.ITEM_CODE as itemCode,
+            i.ITEM_NAME as itemName,
+            i.UNIT as unit,
+            NVL(inv.ON_HAND_QTY, 0) as onHandQty,
+            NVL(inv.RESERVED_QTY, 0) as reservedQty,
+            NVL(inv.ON_HAND_QTY, 0) - NVL(inv.RESERVED_QTY, 0) as availableQty
+        FROM ITEM i
+                 LEFT JOIN INVENTORY inv ON i.ITEM_ID = inv.ITEM_ID
+        ORDER BY i.ITEM_NAME
+    </select>
+
+    <!-- 특정 품목의 재고 정보 조회 -->
+    <select id="selectByItemId" resultType="com.example.scmcore.model.Inventory">
+        SELECT
+            INV_ID as invId,
+            ITEM_ID as itemId,
+            ON_HAND_QTY as onHandQty,
+            RESERVED_QTY as reservedQty,
+            UPDATED_AT as updatedAt
+        FROM INVENTORY
+        WHERE ITEM_ID = #{itemId}
+    </select>
+
+    <!-- 재고 수량 업데이트 -->
+    <update id="updateInventory">
+        UPDATE INVENTORY
+        SET ON_HAND_QTY = #{onHandQty},
+            RESERVED_QTY = #{reservedQty},
+            UPDATED_AT = SYSDATE
+        WHERE ITEM_ID = #{itemId}
+    </update>
+
+    <!-- 예약 수량 증가 -->
+    <update id="increaseReservedQty">
+        UPDATE INVENTORY
+        SET RESERVED_QTY = RESERVED_QTY + #{qty},
+            UPDATED_AT = SYSDATE
+        WHERE ITEM_ID = #{itemId}
+    </update>
+
+    <!-- 실재고 감소 (출고 확정 시) -->
+    <update id="decreaseOnHandQty">
+        UPDATE INVENTORY
+        SET ON_HAND_QTY = ON_HAND_QTY - #{qty},
+            RESERVED_QTY = RESERVED_QTY - #{qty},
+            UPDATED_AT = SYSDATE
+        WHERE ITEM_ID = #{itemId}
+    </update>
+
+</mapper>

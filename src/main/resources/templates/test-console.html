@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCM 재고 관리</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin: 0;
+        }
+        .header p {
+            color: #666;
+            margin-top: 5px;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .card-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        .card-title.goods-receipt {
+            border-bottom-color: #4CAF50;
+        }
+        .card-title.delivery {
+            border-bottom-color: #FF9800;
+        }
+        .card-title.stock {
+            border-bottom-color: #2196F3;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        select, input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        select:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+        select:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .item-info {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #666;
+            margin-top: 8px;
+            display: none;
+        }
+        .item-info.show {
+            display: block;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 15px;
+        }
+        .btn-success {
+            background: #4CAF50;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.3);
+        }
+        .btn-warning {
+            background: #FF9800;
+            color: white;
+        }
+        .btn-warning:hover {
+            background: #f57c00;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(255, 152, 0, 0.3);
+        }
+        .btn-info {
+            background: #2196F3;
+            color: white;
+        }
+        .btn-info:hover {
+            background: #1976D2;
+        }
+        .result-box {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            display: none;
+        }
+        .result-box.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+        .result-box.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+        .stock-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .stock-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+            transition: background 0.2s;
+        }
+        .stock-item:hover {
+            background: #f8f9fa;
+        }
+        .stock-item:last-child {
+            border-bottom: none;
+        }
+        .stock-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+        .stock-code {
+            font-size: 12px;
+            color: #999;
+            margin-top: 3px;
+        }
+        .stock-qty {
+            font-weight: bold;
+            font-size: 16px;
+            color: #2196F3;
+        }
+        .history-section {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .history-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .history-item {
+            padding: 10px;
+            border-left: 3px solid #667eea;
+            background: #f8f9fa;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .history-item.receipt {
+            border-left-color: #4CAF50;
+        }
+        .history-item.delivery {
+            border-left-color: #FF9800;
+        }
+        .total-amount {
+            background: #fff3cd;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            text-align: center;
+            font-weight: bold;
+            color: #856404;
+            font-size: 16px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📦 SCM 재고 관리 시스템</h1>
+        <p>실시간 입고/출고/재고 관리</p>
+    </div>
+
+    <div class="main-grid">
+        <!-- 1. 입고 -->
+        <div class="card">
+            <div class="card-title goods-receipt">1️⃣ 입고 (GR)</div>
+
+            <div class="form-group">
+                <label class="form-label">공급업체 선택</label>
+                <select id="grSupplierId" onchange="loadSupplierContacts()">
+                    <option value="">공급업체를 선택하세요</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">담당자 선택</label>
+                <select id="grCustomerId" disabled>
+                    <option value="">공급업체를 먼저 선택하세요</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">품목 선택</label>
+                <select id="grItemId" onchange="updateGrItemInfo()">
+                    <option value="">품목을 선택하세요</option>
+                </select>
+                <div id="grItemInfo" class="item-info">
+                    <div>품목코드: <span id="grItemCode"></span></div>
+                    <div>단위: <span id="grItemUnit"></span></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">매입 단가</label>
+                <input type="number" id="grUnitPrice" placeholder="예: 800000" min="0" step="1000">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">입고 수량</label>
+                <input type="number" id="grQty" value="0" min="0" step="1">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">입고 날짜</label>
+                <input type="date" id="grDate" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 6px; font-size: 14px;">
+            </div>
+
+            <button class="btn btn-success" onclick="postGoodsReceipt()">입고 등록</button>
+            <div id="grResult" class="result-box"></div>
+        </div>
+
+        <!-- 2. 출고 -->
+        <div class="card">
+            <div class="card-title delivery">2️⃣ 출고 (Delivery)</div>
+
+            <div class="form-group">
+                <label class="form-label">CRM 오더 No</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="number" id="crmOrderNo" placeholder="오더 번호 입력" style="flex: 1;">
+                    <button class="btn btn-primary" onclick="loadCrmOrder()" style="width: 100px; padding: 10px;">조회</button>
+                </div>
+                <small style="color: #666; font-size: 12px;">CRM 판매오더 번호를 입력하세요 (OPEN 상태만 조회 가능)</small>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">품목 선택</label>
+                <select id="dlvItemId" onchange="updateDlvItemInfo()" disabled>
+                    <option value="">품목을 선택하세요</option>
+                </select>
+                <div id="dlvItemInfo" class="item-info">
+                    <div>품목코드: <span id="dlvItemCode"></span></div>
+                    <div>단위: <span id="dlvItemUnit"></span></div>
+                    <div>현재재고: <span id="dlvItemStock">-</span></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">판매 단가 (영업 협상가)</label>
+                <input type="number" id="dlvUnitPrice" placeholder="예: 1200000" min="0" step="1000" oninput="calculateTotal()" readonly>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">출고 수량</label>
+                <input type="number" id="dlvQty" value="0" min="0" step="1" oninput="calculateTotal()" readonly>
+            </div>
+
+            <div class="total-amount" id="dlvTotalAmount" style="display:none;">
+                💰 총 판매액: <span id="dlvTotal">0</span>원
+            </div>
+
+            <button class="btn btn-warning" onclick="postDelivery()">출고 등록</button>
+            <div id="dlvResult" class="result-box"></div>
+        </div>
+
+        <!-- 3. 재고 -->
+        <div class="card">
+            <div class="card-title stock">📊 현재 재고</div>
+
+            <div class="stock-list" id="stockList">
+                <div class="empty-state">로딩 중...</div>
+            </div>
+
+            <button class="btn btn-info" onclick="loadStock()">🔄 새로고침</button>
+        </div>
+    </div>
+
+    <div class="history-section">
+        <div class="history-title">📝 최근 입출고 이력</div>
+        <div class="history-list" id="historyList">
+            <div class="empty-state">이력이 없습니다</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let itemsCache = [];
+    let stockCache = {};
+    let suppliersCache = [];
+    let contactsCache = [];
+
+    // 페이지 로드 시 초기화
+    window.addEventListener('DOMContentLoaded', function() {
+        renderHistory();
+        loadSuppliers();
+        loadItems().then(() => {
+            loadStock();
+        });
+    });
+
+    // 공급업체 목록 로드
+    function loadSuppliers() {
+        fetch('/api/suppliers')
+            .then(response => response.json())
+            .then(data => {
+                suppliersCache = data.data || data;
+
+                const select = document.getElementById('grSupplierId');
+                select.innerHTML = '<option value="">공급업체를 선택하세요</option>';
+
+                suppliersCache.forEach(supplier => {
+                    const option = document.createElement('option');
+                    option.value = supplier.companyId;
+                    option.textContent = `${supplier.companyName} (${supplier.industry})`;
+                    select.appendChild(option);
+                });
+
+                console.log('공급업체 로드 완료:', suppliersCache.length);
+            })
+            .catch(error => {
+                console.error('공급업체 로드 실패:', error);
+            });
+    }
+
+    // 공급업체 선택 시 담당자 로드
+    function loadSupplierContacts() {
+        const supplierId = document.getElementById('grSupplierId').value;
+        const contactSelect = document.getElementById('grCustomerId');
+
+        if (!supplierId) {
+            contactSelect.innerHTML = '<option value="">공급업체를 먼저 선택하세요</option>';
+            contactSelect.disabled = true;
+            return;
+        }
+
+        contactSelect.disabled = false;
+        contactSelect.innerHTML = '<option value="">로딩 중...</option>';
+
+        fetch(`/api/suppliers/${supplierId}/contacts`)
+            .then(response => response.json())
+            .then(data => {
+                contactsCache = data.data || data;
+
+                contactSelect.innerHTML = '<option value="">담당자를 선택하세요</option>';
+
+                if (contactsCache.length === 0) {
+                    contactSelect.innerHTML = '<option value="">담당자가 없습니다</option>';
+                    return;
+                }
+
+                contactsCache.forEach(contact => {
+                    const option = document.createElement('option');
+                    option.value = contact.customerId;
+                    const position = contact.position ? ` (${contact.position})` : '';
+                    option.textContent = `${contact.customerName}${position}`;
+                    contactSelect.appendChild(option);
+                });
+
+                console.log('담당자 로드 완료:', contactsCache.length);
+            })
+            .catch(error => {
+                console.error('담당자 로드 실패:', error);
+                contactSelect.innerHTML = '<option value="">로드 실패</option>';
+            });
+    }
+
+    // CRM 오더 조회
+    function loadCrmOrder() {
+        const orderNo = document.getElementById('crmOrderNo').value;
+        const resultDiv = document.getElementById('dlvResult');
+
+        if (!orderNo) {
+            resultDiv.className = 'result-box error';
+            resultDiv.textContent = '❌ 오더 번호를 입력하세요';
+            return;
+        }
+
+        resultDiv.className = 'result-box';
+        resultDiv.textContent = '🔍 조회 중...';
+
+        fetch(`http://localhost:8080/api/orders/${orderNo}`)
+            .then(response => response.json())
+            .then(result => {
+                if (!result.success) {
+                    resultDiv.className = 'result-box error';
+                    resultDiv.textContent = '❌ ' + result.message;
+                    return;
+                }
+
+                const order = result.data;
+
+                // CLOSED 상태 체크
+                if (order.status === 'CLOSED') {
+                    resultDiv.className = 'result-box error';
+                    resultDiv.textContent = '❌ CLOSED 상태 오더는 출고 불가합니다';
+                    return;
+                }
+
+                // 품목 선택
+                const itemSelect = document.getElementById('dlvItemId');
+                itemSelect.value = order.itemId;
+                itemSelect.disabled = true;
+                updateDlvItemInfo();
+
+                // 단가 입력
+                document.getElementById('dlvUnitPrice').value = order.unitPrice;
+
+                // 출고 가능 수량 계산 (주문수량 - 출고수량)
+                const remainQty = order.orderQty - order.shippedQty;
+                document.getElementById('dlvQty').value = remainQty;
+                document.getElementById('dlvQty').max = remainQty;
+                document.getElementById('dlvQty').readOnly = false;
+
+                calculateTotal();
+
+                resultDiv.className = 'result-box success';
+                resultDiv.textContent = `✅ 오더 조회 완료 - ${order.companyName} / ${order.itemName} / 잔여: ${remainQty}`;
+
+                console.log('CRM 오더 로드 완료:', order);
+            })
+            .catch(error => {
+                console.error('CRM 오더 조회 실패:', error);
+                resultDiv.className = 'result-box error';
+                resultDiv.textContent = '❌ 조회 실패: ' + error.message;
+            });
+    }
+
+    // 품목 목록 로드
+    function loadItems() {
+        return fetch('/api/items')
+            .then(response => response.json())
+            .then(data => {
+                itemsCache = data.data || data;
+
+                const grSelect = document.getElementById('grItemId');
+                const dlvSelect = document.getElementById('dlvItemId');
+
+                grSelect.innerHTML = '<option value="">품목을 선택하세요</option>';
+                dlvSelect.innerHTML = '<option value="">품목을 선택하세요</option>';
+
+                itemsCache.forEach(item => {
+                    const optionText = `${item.itemCode} - ${item.itemName}`;
+
+                    const grOption = document.createElement('option');
+                    grOption.value = item.itemId;
+                    grOption.textContent = optionText;
+                    grOption.dataset.item = JSON.stringify(item);
+                    grSelect.appendChild(grOption);
+
+                    const dlvOption = grOption.cloneNode(true);
+                    dlvOption.dataset.item = JSON.stringify(item);
+                    dlvSelect.appendChild(dlvOption);
+                });
+
+                console.log('품목 로드 완료:', itemsCache.length);
+            })
+            .catch(error => {
+                console.error('품목 로드 실패:', error);
+            });
+    }
+
+    // 입고 품목 정보 업데이트
+    function updateGrItemInfo() {
+        const select = document.getElementById('grItemId');
+        const infoDiv = document.getElementById('grItemInfo');
+
+        if (select.value) {
+            const item = JSON.parse(select.options[select.selectedIndex].dataset.item);
+            document.getElementById('grItemCode').textContent = item.itemCode;
+            document.getElementById('grItemUnit').textContent = item.unit;
+
+            infoDiv.classList.add('show');
+        } else {
+            infoDiv.classList.remove('show');
+        }
+    }
+
+    // 출고 품목 정보 업데이트
+    function updateDlvItemInfo() {
+        const select = document.getElementById('dlvItemId');
+        const infoDiv = document.getElementById('dlvItemInfo');
+
+        if (select.value) {
+            const item = JSON.parse(select.options[select.selectedIndex].dataset.item);
+            document.getElementById('dlvItemCode').textContent = item.itemCode;
+            document.getElementById('dlvItemUnit').textContent = item.unit;
+
+            const stock = stockCache[item.itemId] || 0;
+            document.getElementById('dlvItemStock').textContent = stock.toFixed(2) + ' ' + item.unit;
+
+            infoDiv.classList.add('show');
+            calculateTotal();
+        } else {
+            infoDiv.classList.remove('show');
+        }
+    }
+
+    // 총 판매액 계산
+    function calculateTotal() {
+        const price = parseFloat(document.getElementById('dlvUnitPrice').value) || 0;
+        const qty = parseFloat(document.getElementById('dlvQty').value) || 0;
+        const total = price * qty;
+
+        if (price > 0 && qty > 0) {
+            document.getElementById('dlvTotalAmount').style.display = 'block';
+            document.getElementById('dlvTotal').textContent = total.toLocaleString();
+        } else {
+            document.getElementById('dlvTotalAmount').style.display = 'none';
+        }
+    }
+
+    // 입고 등록
+    function postGoodsReceipt() {
+        const supplierId = document.getElementById('grSupplierId').value;
+        const customerId = document.getElementById('grCustomerId').value;
+        const itemId = document.getElementById('grItemId').value;
+        const unitPrice = document.getElementById('grUnitPrice').value;
+        const qty = document.getElementById('grQty').value;
+        const grDate = document.getElementById('grDate').value;
+        const resultDiv = document.getElementById('grResult');
+
+        // 유효성 검증
+        if (!supplierId) {
+            resultDiv.className = 'result-box error';
+            resultDiv.textContent = '❌ 공급업체를 선택하세요';
+            return;
+        }
+        if (!customerId) {
+            resultDiv.className = 'result-box error';
+            resultDiv.textContent = '❌ 담당자를 선택하세요';
+            return;
+        }
+        if (!itemId) {
+            resultDiv.className = 'result-box error';
+            resultDiv.textContent = '❌ 품목을 선택하세요';
+            return;
+        }
+        if (!unitPrice || parseFloat(unitPrice) <= 0) {
+            resultDiv.className = 'result-box error';
+            resultDiv.textContent = '❌ 매입 단가를 입력하세요';
+            return;
+        }
+        if (!qty || parseFloat(qty) <= 0) {
+            resultDiv.className = 'result-box error';
+            resultDiv.textContent = '❌ 수량을 입력하세요';
+            return;
+        }
+        if (!grDate) {
+            resultDiv.className = 'result-box error';
+            resultDiv.textContent = '❌ 입고 날짜를 선택하세요';
+            return;
+        }
+
+        const item = itemsCache.find(i => i.itemId == itemId);
+        const supplier = suppliersCache.find(s => s.companyId == supplierId);
+        const contact = contactsCache.find(c => c.customerId == customerId);
+
+        // 1. SCM 입고 처리
+        fetch('/api/gr/post', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({itemId: itemId, qty: qty})
+        })
+            .then(response => response.json())
+            .then(data => {
+                const grId = data.grId;
+
+                resultDiv.className = 'result-box success';
+                resultDiv.innerHTML = `✅ 입고 완료!<br>GR ID: ${grId}<br>공급업체: ${supplier.companyName}<br>담당자: ${contact.customerName}<br>품목: ${item.itemName}<br>수량: ${qty}<br>입고일: ${grDate}`;
+
+                // 2. CRM 매입 등록
+                const purchaseData = {
+                    grId: grId,
+                    supplierId: supplierId,
+                    customerId: customerId,
+                    itemId: itemId,
+                    qty: parseFloat(qty),
+                    unitPrice: parseFloat(unitPrice),
+                    totalAmount: parseFloat(qty) * parseFloat(unitPrice),
+                    purchaseDate: grDate  // 사용자가 입력한 날짜 사용
+                };
+
+                fetch('http://localhost:8080/api/purchase', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(purchaseData)
+                })
+                    .then(res => res.json())
+                    .then(crmResult => {
+                        console.log('✅ CRM 매입 등록 완료:', crmResult);
+                        resultDiv.innerHTML += '<br>💰 CRM 매입 데이터 생성 완료';
+                    })
+                    .catch(error => {
+                        console.error('⚠️ CRM 연동 실패:', error);
+                        resultDiv.innerHTML += '<br>⚠️ CRM 연동 실패 (SCM 입고는 완료)';
+                    });
+
+                addHistory('receipt', item.itemName, qty);
+
+                // 입력 필드 초기화
+                document.getElementById('grSupplierId').value = '';
+                document.getElementById('grCustomerId').value = '';
+                document.getElementById('grCustomerId').disabled = true;
+                document.getElementById('grItemId').value = '';
+                document.getElementById('grUnitPrice').value = '';
+                document.getElementById('grQty').value = '0';
+                document.getElementById('grDate').value = '';
+                document.getElementById('grItemInfo').classList.remove('show');
+
+                setTimeout(() => loadStock(), 500);
+            })
+            .catch(error => {
+                resultDiv.className = 'result-box error';
+                resultDiv.textContent = '❌ 오류: ' + error;
+            });
+    }
+
+    // 출고 등록
+    function postDelivery() {
+        const orderNo = document.getElementById('crmOrderNo').value;
+        const itemId = document.getElementById('dlvItemId').value;
+        const qty = document.getElementById('dlvQty').value;
+        const unitPrice = document.getElementById('dlvUnitPrice').value;
+        const resultDiv = document.getElementById('dlvResult');
+
+        if (!orderNo) {
+            resultDiv.className = 'result-box error';
+            resultDiv.textContent = '❌ CRM 오더 번호를 입력하세요';
+            return;
+        }
+
+        if (!itemId) {
+            resultDiv.className = 'result-box error';
+            resultDiv.textContent = '❌ 품목을 선택하세요';
+            return;
+        }
+
+        if (!unitPrice || parseFloat(unitPrice) <= 0) {
+            resultDiv.className = 'result-box error';
+            resultDiv.textContent = '❌ 판매 단가를 입력하세요';
+            return;
+        }
+
+        const item = itemsCache.find(i => i.itemId == itemId);
+        const deliveryId = Date.now();
+
+        addHistory('delivery', item.itemName, qty, unitPrice);
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/test-console/send';
+
+        const fields = {
+            deliveryId: deliveryId,
+            orderRefId: orderNo,  // CRM 오더 번호
+            itemId: itemId,
+            qty: qty,
+            unitPrice: unitPrice
+        };
+
+        Object.keys(fields).forEach(key => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = key;
+            input.value = fields[key];
+            form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    // 재고 조회 (INVENTORY 테이블에서 - 가용재고 표시)
+    function loadStock() {
+        fetch('/api/inventory/items-with-stock')
+            .then(response => response.json())
+            .then(result => {
+                const stockList = document.getElementById('stockList');
+                stockList.innerHTML = '';
+
+                stockCache = {};
+
+                const data = result.data || [];
+
+                if (data.length === 0) {
+                    stockList.innerHTML = '<div class="empty-state">재고 데이터가 없습니다</div>';
+                } else {
+                    data.forEach(item => {
+                        stockCache[item.itemId] = item.onHandQty;
+
+                        const div = document.createElement('div');
+                        div.className = 'stock-item';
+                        div.innerHTML = `
+                            <div>
+                                <div class="stock-name">${item.itemName}</div>
+                                <div class="stock-code">${item.itemCode}</div>
+                            </div>
+                            <div class="stock-qty">${item.onHandQty.toFixed(2)}</div>
+                        `;
+                        stockList.appendChild(div);
+                    });
+                }
+
+                console.log('재고 로드 완료:', data.length);
+            })
+            .catch(error => {
+                console.error('재고 조회 실패:', error);
+            });
+    }
+
+    // 이력 추가
+    function addHistory(type, itemName, qty, unitPrice) {
+        const now = new Date();
+        const time = now.toLocaleTimeString('ko-KR');
+        const date = now.toLocaleDateString('ko-KR');
+
+        let histories = JSON.parse(localStorage.getItem('scmHistory') || '[]');
+
+        const newHistory = {
+            type: type,
+            date: date,
+            time: time,
+            itemName: itemName,
+            qty: qty,
+            unitPrice: unitPrice || 0
+        };
+
+        histories.unshift(newHistory);
+        histories = histories.slice(0, 10);
+
+        localStorage.setItem('scmHistory', JSON.stringify(histories));
+
+        renderHistory();
+    }
+
+    // 이력 렌더링
+    function renderHistory() {
+        const historyList = document.getElementById('historyList');
+        const histories = JSON.parse(localStorage.getItem('scmHistory') || '[]');
+
+        if (histories.length === 0) {
+            historyList.innerHTML = '<div class="empty-state">이력이 없습니다</div>';
+            return;
+        }
+
+        historyList.innerHTML = '';
+        histories.forEach(h => {
+            const div = document.createElement('div');
+            div.className = `history-item ${h.type}`;
+
+            if (h.type === 'receipt') {
+                div.textContent = `${h.date} ${h.time} | 입고 | ${h.itemName} | +${h.qty}개`;
+            } else {
+                const total = (parseFloat(h.qty) * parseFloat(h.unitPrice)).toLocaleString();
+                div.textContent = `${h.date} ${h.time} | 출고 | ${h.itemName} | -${h.qty}개 | ${total}원`;
+            }
+
+            historyList.appendChild(div);
+        });
+    }
+</script>
+</body>
+</html>
